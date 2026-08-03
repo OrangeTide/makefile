@@ -201,6 +201,20 @@ run_test "global LDFLAGS reaches the shared library too" \
 rm -f shlib/.env
 $SHMAKE clean-all $EXTRA >/dev/null 2>&1
 
+printf "\n=== library search path ===\n"
+# $(LIBDIR) is only populated by SHARED_LIBS, so a project without any never
+# creates it. Apple's ld warns about a -L naming a directory that does not
+# exist, so the search path is only added when there is something to find.
+run_test "-L\$(LIBDIR) is on the link line when a shared library exists" \
+	sh -c "$SHMAKE V=1 --always-make dynapp $EXTRA 2>&1 | grep -q -- '-L_out/.*/lib'"
+$SHMAKE clean-all $EXTRA >/dev/null 2>&1
+$MAKE clean-all $EXTRA >/dev/null 2>&1
+run_test "-L\$(LIBDIR) is absent when the project has no shared libraries" \
+	sh -c "! $MAKE V=1 app $EXTRA 2>&1 | grep -q -- '-L_out/'"
+run_test "no shared libraries means no lib directory" \
+	sh -c "! test -d _out/*/lib"
+$MAKE clean-all $EXTRA >/dev/null 2>&1
+
 printf "\n=== TARGET_TRIPLET override ===\n"
 # -dumpmachine does not always identify a toolchain uniquely: a musl
 # cross-compiler reports its glibc counterpart's triplet. Without an override
